@@ -46,7 +46,7 @@ Scale: 143 paths, 147 operations, 189 component schemas.
   `net8.0` and `net10.0` lib assets (plus `netstandard2.x`), so
   multi-targeting `net8.0;net9.0;net10.0` is viable (`net9.0` consumers
   resolve the `net8.0` assets, which is standard and fine).
-- The spec has 4 known defects that affect generation quality:
+- The spec has 5 known defects that affect generation quality:
   1. **(Most impactful)** 130 of 169 response definitions (77%) across
      the whole document use a `*/*` content-type key instead of
      `application/json`, even though 121 of those `$ref` a normal named
@@ -98,6 +98,27 @@ Scale: 143 paths, 147 operations, 189 component schemas.
      schema, `CreditInquiryResponse`, with all three fields (`state`,
      `nationalCode`, `data`) optional, and point the response's schema
      at it directly instead of the `oneOf`.
+  5. **Found during Task 10's implementation (subagent-driven build), not
+     during original design:** 95 of the 147 operations declare **no**
+     non-2xx response of any kind — not a broken `$ref` like defect #2,
+     just nothing. Defects #1/#2 only repair operations that *already
+     declare* an error response; they do nothing for these 95, so Kiota
+     generates no `errorMapping` for them and a non-2xx call throws the
+     generic `Microsoft.Kiota.Abstractions.ApiException` instead of the
+     aliased `JibitApiException`, breaking the "one exception type"
+     guarantee below for roughly two-thirds of the API surface. This
+     directly contradicts an earlier draft of this section's claim that
+     patching defects #1/#2 covers "all 147" operations — that premise
+     was never independently checked against how many operations declare
+     zero error responses to begin with, and it was wrong. **Resolved:**
+     add a `default: { $ref: '#/components/responses/ErrorResponse' }`
+     response to every operation that has none, the same target schema
+     defect #2 already repoints broken refs to — this isn't fabricating
+     a new server-side contract, it's extending the one the other 52
+     operations already establish to the ones whose documentation is
+     merely incomplete, consistent with every other defect found in this
+     document so far (all incompleteness, never genuine behavioral
+     inconsistency).
 - ~31 of the generated request-builder files already have proper Kiota
   error-mapping (via correctly-`$ref`'d responses) even before any
   patching, confirming the error model works end-to-end once defects
@@ -161,7 +182,7 @@ JibitSharp.Tests/                  # xunit; fakes HttpClient's handler; no live 
 
 `scripts/generate.sh`:
 1. Runs `JibitSharp.SpecNormalizer` against `openapi/document.json`,
-   applying exactly the 4 documented patches, in order:
+   applying exactly the 5 documented patches, in order:
    1. Rewrite every response `content["*/*"]` key to
       `content["application/json"]` wherever `application/json` isn't
       already present (defect #1 — the high-impact one).
@@ -172,6 +193,11 @@ JibitSharp.Tests/                  # xunit; fakes HttpClient's handler; no live 
       #3.
    4. Replace the credit-inquiry `oneOf` with a `$ref` to a new merged
       `CreditInquiryResponse` schema (defect #4).
+   5. Add a `default: { $ref: '#/components/responses/ErrorResponse' }`
+      response to every operation that declares no non-2xx response at
+      all (defect #5 — found only once real generated output was
+      exercised end-to-end in Task 10 of the implementation plan, not
+      during original design).
 
    Output: `openapi/document.normalized.json`.
 2. Invokes `kiota generate --openapi openapi/document.normalized.json
@@ -297,11 +323,13 @@ shared `Error` schema (`{ code, message }`) itself extend
 `Microsoft.Kiota.Abstractions.ApiException` (`public partial class Error
 : ApiException, IAdditionalDataHolder, IParsable`), which in turn extends
 `System.Exception` and adds `ResponseStatusCode` (`int`) and
-`ResponseHeaders`. Every operation with a correctly-resolvable error
-response (all 147, once defects #1/#2 are patched) shares this exact
-same generated `Error` type in its `errorMapping`, so there is already
-exactly **one** exception type thrown across the entire SDK — no
-hand-written wrapper class is needed. `JibitSharp/GlobalUsings.cs` adds
+`ResponseHeaders`. Every operation with an error response declared in the
+normalized spec shares this exact same generated `Error` type in its
+`errorMapping` — which, once defect #5 is patched, is all 147 operations
+(defect #5 is precisely what makes this "all 147" rather than the 52 that
+originally declared one), so there is exactly **one** exception type
+thrown across the entire SDK — no hand-written wrapper class is needed.
+`JibitSharp/GlobalUsings.cs` adds
 `global using JibitApiException = JibitSharp.Generated.Models.Error;` so
 callers write `catch (JibitApiException ex) { ex.Code; ex.Message;
 ex.ResponseStatusCode; }` — a zero-cost alias, not a wrapper.
