@@ -69,6 +69,62 @@ public class TokenStoreTests
     }
 
     [Fact]
+    public async Task GetAccessTokenAsync_FallsBackToGenerateWhenRefreshThrows()
+    {
+        var generateCalls = 0;
+        var refreshCalls = 0;
+        var store = new TokenStore(
+            generate: _ =>
+            {
+                generateCalls++;
+                var expiresAt = generateCalls == 1 ? DateTimeOffset.UtcNow.AddSeconds(-1) : (DateTimeOffset?)null;
+                return Task.FromResult(new JibitTokenSet($"access-{generateCalls}", $"refresh-{generateCalls}", expiresAt));
+            },
+            refresh: (_, _) =>
+            {
+                refreshCalls++;
+                throw new InvalidOperationException("refresh token expired");
+            });
+
+        await store.GetAccessTokenAsync(CancellationToken.None); // generates access-1, already-expired
+        var token = await store.GetAccessTokenAsync(CancellationToken.None); // tries refresh (throws), falls back to generate
+
+        Assert.Equal("access-2", token);
+        Assert.Equal(1, refreshCalls);
+        Assert.Equal(2, generateCalls);
+    }
+
+    [Fact]
+    public async Task ForceRefreshAsync_FallsBackToGenerateWhenRefreshThrows()
+    {
+        var generateCalls = 0;
+        var refreshCalls = 0;
+        var store = new TokenStore(
+            generate: _ =>
+            {
+                generateCalls++;
+                return Task.FromResult(new JibitTokenSet($"access-{generateCalls}", $"refresh-{generateCalls}", null));
+            },
+            refresh: (_, _) =>
+            {
+                refreshCalls++;
+                throw new InvalidOperationException("refresh token expired");
+            });
+
+        await store.GetAccessTokenAsync(CancellationToken.None); // generates access-1
+
+        var result = await store.ForceRefreshAsync("access-1", CancellationToken.None);
+
+        Assert.Equal("access-2", result);
+        Assert.Equal(1, refreshCalls);
+        Assert.Equal(2, generateCalls);
+
+        // The store must not be permanently wedged: a subsequent call returns the recovered token.
+        var subsequent = await store.GetAccessTokenAsync(CancellationToken.None);
+        Assert.Equal("access-2", subsequent);
+    }
+
+    [Fact]
     public async Task ForceRefreshAsync_RefreshesWhenCachedTokenMatchesFailedToken()
     {
         var refreshCalls = 0;

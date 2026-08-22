@@ -35,9 +35,7 @@ public sealed class TokenStore : ITokenStore, IDisposable
                 return current.AccessToken;
             }
 
-            var next = current is null
-                ? await _generate(cancellationToken).ConfigureAwait(false)
-                : await _refresh(current, cancellationToken).ConfigureAwait(false);
+            var next = await AcquireLockedAsync(current, cancellationToken).ConfigureAwait(false);
             _current = next;
             return next.AccessToken;
         }
@@ -58,15 +56,35 @@ public sealed class TokenStore : ITokenStore, IDisposable
                 return current.AccessToken;
             }
 
-            var next = current is null
-                ? await _generate(cancellationToken).ConfigureAwait(false)
-                : await _refresh(current, cancellationToken).ConfigureAwait(false);
+            var next = await AcquireLockedAsync(current, cancellationToken).ConfigureAwait(false);
             _current = next;
             return next.AccessToken;
         }
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Computes the next token set while the caller already holds <see cref="_gate"/>.
+    /// If a refresh is attempted and throws (expired/revoked refresh token, etc.), falls back to a
+    /// fresh generate rather than leaving the module permanently wedged on a failing refresh.
+    /// </summary>
+    private async Task<JibitTokenSet> AcquireLockedAsync(JibitTokenSet? current, CancellationToken cancellationToken)
+    {
+        if (current is null)
+        {
+            return await _generate(cancellationToken).ConfigureAwait(false);
+        }
+
+        try
+        {
+            return await _refresh(current, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            return await _generate(cancellationToken).ConfigureAwait(false);
         }
     }
 
