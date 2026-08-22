@@ -140,6 +140,18 @@ git commit -m "Scaffold multi-target JibitSharp project and JibitSharp.Tests"
 
 ### Task 2: OpenAPI spec normalizer — pure `SpecPatcher` transform
 
+> **Superseded by Task 2b, inserted mid-execution.** As originally planned
+> and executed, this task built `SpecPatcher` with the 4 patches described
+> below, and its tests expected `Passed: 7`. During Task 10, a 5th spec
+> defect was discovered (95/147 operations declared no error response at
+> all — see the design spec's defect #5) and a follow-up task, **Task 2b**,
+> added a 5th patch (`AddDefaultErrorResponses`) plus 2 more tests directly
+> on top of this task's `SpecPatcher.cs`/`SpecPatcherTests.cs`. The final
+> state has 5 patches and 10 `SpecPatcherTests`, not the 4/7 described
+> below — this section is left as originally written for historical
+> accuracy; see the design spec (defect #5) and commits `3885a8e`/`ee258ad`
+> for what actually shipped.
+
 **Files:**
 - Create: `JibitSharp.SpecNormalizer/JibitSharp.SpecNormalizer.csproj`
 - Create: `JibitSharp.SpecNormalizer/SpecPatcher.cs`
