@@ -251,7 +251,12 @@ public class SpecPatcherTests
               "post": {
                 "responses": {
                   "200": { "description": "OK" },
-                  "404": { "description": "Not found" }
+                  "404": {
+                    "description": "Not found",
+                    "content": {
+                      "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponseDTO" } }
+                    }
+                  }
                 }
               }
             }
@@ -262,5 +267,34 @@ public class SpecPatcherTests
         var normalized = SpecPatcher.Normalize(document);
 
         Assert.False(normalized["paths"]!["/x"]!["post"]!["responses"]!.AsObject().ContainsKey("default"));
+    }
+
+    [Fact]
+    public void AddsDefaultErrorResponseWhenExistingNonSuccessResponseHasNoRefOrContent()
+    {
+        // Mirrors the real spec's GET /ide/v1/static/doc, whose only non-2xx response is a bare
+        // "default": { "description": "Server error" } with no $ref and no content — Kiota can't
+        // turn that into an errorMapping entry, so it must be treated as NOT already handled and
+        // upgraded to a real error response.
+        var document = JsonNode.Parse("""
+        {
+          "paths": {
+            "/x": {
+              "get": {
+                "responses": {
+                  "200": { "description": "OK" },
+                  "default": { "description": "Server error" }
+                }
+              }
+            }
+          }
+        }
+        """)!;
+
+        var normalized = SpecPatcher.Normalize(document);
+
+        Assert.Equal(
+            "#/components/responses/ErrorResponse",
+            normalized["paths"]!["/x"]!["get"]!["responses"]!["default"]!["$ref"]!.GetValue<string>());
     }
 }

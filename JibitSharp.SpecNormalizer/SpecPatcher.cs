@@ -97,7 +97,15 @@ public static class SpecPatcher
             {
                 if (pathItem[method] is not JsonObject operation) continue;
                 if (operation["responses"] is not JsonObject responses) continue;
-                var hasNonSuccessResponse = responses.Any(kvp => !kvp.Key.StartsWith("2", StringComparison.Ordinal));
+
+                // A non-2xx response only "counts" as a real error response if it actually
+                // describes something Kiota can turn into an error type (a $ref or an inline
+                // content schema) — a bare { "description": "..." } with neither produces no
+                // errorMapping entry, so it must not be treated as already-handled.
+                var hasNonSuccessResponse = responses.Any(kvp =>
+                    !kvp.Key.StartsWith("2", StringComparison.Ordinal) &&
+                    kvp.Value is JsonObject responseObj &&
+                    (responseObj.ContainsKey("$ref") || responseObj.ContainsKey("content")));
                 if (!hasNonSuccessResponse)
                 {
                     responses["default"] = new JsonObject { ["$ref"] = "#/components/responses/ErrorResponse" };
