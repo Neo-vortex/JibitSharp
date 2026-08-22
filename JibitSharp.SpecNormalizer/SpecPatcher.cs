@@ -97,7 +97,7 @@ public static class SpecPatcher
             {
                 if (pathItem[method] is not JsonObject operation) continue;
                 if (operation["responses"] is not JsonObject responses) continue;
-                var hasNonSuccessResponse = responses.Any(kvp => kvp.Key != "200" && kvp.Key != "201");
+                var hasNonSuccessResponse = responses.Any(kvp => !kvp.Key.StartsWith("2", StringComparison.Ordinal));
                 if (!hasNonSuccessResponse)
                 {
                     responses["default"] = new JsonObject { ["$ref"] = "#/components/responses/ErrorResponse" };

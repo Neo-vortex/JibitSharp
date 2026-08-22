@@ -39,6 +39,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Refunds.Item.Verify
         /// <param name="body">Encapsulated the information required to do an action on a (partial) refund.</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task PostAsync(global::JibitSharp.Generated.Models.RefundActionRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -50,7 +51,11 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Refunds.Item.Verify
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
-            await RequestAdapter.SendNoContentAsync(requestInfo, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Verifies a refund. If the verifying refund option is enabled, the client should verify its refund to start actual refunding. &lt;p&gt; **Possible Error Codes:** &lt;p&gt; * `transfer.not_found`: When the refundId is not found. * `purchase.not_found`: When the purchase is not found. * `verify.failed`: There is an internal issue while verifying. Please try again. * `verify.not_applicable`: The refund is already verified, and it can&apos;t be verified again. * `ip.not_trusted`: When the client IP is not trusted.  * `security.auth_required`: The bearer JWT token is not present in request header as the `Authorization` parameter.  * `token.verification_failed`: The access token is invalid or expired.  * `server.error`: Internal server error. Please tell us the value of fingerprint to be able to track the exact problem internally. &lt;p&gt; **Authorization**: Bearer JWT token in header. 
@@ -70,6 +75,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Refunds.Item.Verify
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
             var requestInfo = new RequestInformation(Method.POST, UrlTemplate, PathParameters);
             requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
             requestInfo.SetContentFromParsable(RequestAdapter, "application/json", body);
             return requestInfo;
         }

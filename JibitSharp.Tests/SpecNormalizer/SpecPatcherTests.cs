@@ -186,8 +186,8 @@ public class SpecPatcherTests
             {
                 if (pathProperty.Value![method] is not JsonObject operation) continue;
                 var responses = operation["responses"]!.AsObject();
-                var hasNonSuccess = responses.Any(kvp => kvp.Key != "200" && kvp.Key != "201");
-                if (!hasNonSuccess) opsWithNoErrorResponse++;
+                var hasErrorResponse = responses.Any(kvp => kvp.Key == "default" || (int.TryParse(kvp.Key, out var code) && code >= 300));
+                if (!hasErrorResponse) opsWithNoErrorResponse++;
             }
         }
         Assert.Equal(0, opsWithNoErrorResponse);
@@ -203,6 +203,30 @@ public class SpecPatcherTests
               "post": {
                 "responses": {
                   "200": { "description": "OK" }
+                }
+              }
+            }
+          }
+        }
+        """)!;
+
+        var normalized = SpecPatcher.Normalize(document);
+
+        Assert.Equal(
+            "#/components/responses/ErrorResponse",
+            normalized["paths"]!["/x"]!["post"]!["responses"]!["default"]!["$ref"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void AddsDefaultErrorResponseWhenOperationsOnlyResponseIs204NoContent()
+    {
+        var document = JsonNode.Parse("""
+        {
+          "paths": {
+            "/x": {
+              "post": {
+                "responses": {
+                  "204": { "description": "No Content" }
                 }
               }
             }
