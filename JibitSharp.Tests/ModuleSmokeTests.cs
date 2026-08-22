@@ -34,6 +34,54 @@ public class ModuleSmokeTests
     }
 
     [Fact]
+    public async Task Retry_After401_PreservesOriginalRequestBody()
+    {
+        var businessCallCount = 0;
+        var businessRequestBodies = new List<byte[]>();
+        var handler = new FakeHttpMessageHandler(async request =>
+        {
+            if (request.RequestUri!.AbsolutePath is "/cobank/v1/tokens/generate" or "/cobank/v1/tokens/refresh")
+            {
+                return JsonResponse("""{"accessToken":"cobank-token-1","refreshToken":"cobank-refresh"}""");
+            }
+
+            // Capture the body bytes now, since HttpClient disposes request content after sending.
+            businessRequestBodies.Add(request.Content is null ? Array.Empty<byte>() : await request.Content.ReadAsByteArrayAsync());
+
+            businessCallCount++;
+            if (businessCallCount == 1)
+            {
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+
+            // Second call is the retry after a forced refresh.
+            return JsonResponse("""{"trackId":"track-1"}""");
+        });
+
+        var options = new JibitClientOptions { Cobank = new JibitCredentials("key", "secret") };
+        using var client = new JibitClient(options, handler);
+
+        var request = new SettlementRequestDTO
+        {
+            Amount = 150000,
+            PaymentId = "payment-1",
+            SourceIban = "IR000000000000000000000001",
+            DestinationIban = "IR000000000000000000000002",
+        };
+
+        var result = await client.Cobank.V1.Orders.Settlement.PostAsync(request);
+
+        Assert.NotNull(result);
+        Assert.Equal(2, businessCallCount);
+        Assert.Equal(2, businessRequestBodies.Count);
+
+        var firstBody = businessRequestBodies[0];
+        var secondBody = businessRequestBodies[1];
+        Assert.NotEmpty(firstBody);
+        Assert.Equal(firstBody, secondBody);
+    }
+
+    [Fact]
     public async Task Ppg_InjectsBearerTokenAndReturnsTypedResponse()
     {
         var handler = new FakeHttpMessageHandler(request =>

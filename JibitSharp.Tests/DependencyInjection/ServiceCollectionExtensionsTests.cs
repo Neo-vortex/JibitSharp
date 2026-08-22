@@ -41,4 +41,20 @@ public class ServiceCollectionExtensionsTests
         var services = new ServiceCollection();
         Assert.Throws<ArgumentNullException>(() => services.AddJibitSharp(null!));
     }
+
+    [Fact]
+    public void AddJibitSharp_CalledTwice_DoesNotRegisterASecondJibitClientDescriptor()
+    {
+        var services = new ServiceCollection();
+        services.AddJibitSharp(options => { options.Cobank = new JibitCredentials("key", "secret"); });
+        services.AddJibitSharp(options => { options.Ppg = new JibitCredentials("key2", "secret2"); });
+
+        var jibitClientDescriptors = services.Count(descriptor => descriptor.ServiceType == typeof(JibitClient));
+        Assert.Equal(1, jibitClientDescriptors);
+
+        using var provider = services.BuildServiceProvider();
+        var client = provider.GetRequiredService<JibitClient>();
+
+        Assert.NotNull(client.Cobank);
+    }
 }

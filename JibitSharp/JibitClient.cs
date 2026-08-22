@@ -17,7 +17,7 @@ public sealed class JibitClient : IDisposable
     private readonly JibitApiClient _generated;
 
     public JibitClient(JibitClientOptions options)
-        : this(options, new SocketsHttpHandler())
+        : this(options, new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) })
     {
     }
 
