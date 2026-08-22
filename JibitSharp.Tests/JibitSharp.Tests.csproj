@@ -19,6 +19,14 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\JibitSharp.SpecNormalizer\JibitSharp.SpecNormalizer.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\openapi\document.json" Link="TestData\document.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
         <Using Include="Xunit" />
     </ItemGroup>
 

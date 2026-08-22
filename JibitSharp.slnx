@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="JibitSharp/JibitSharp.csproj" />
   <Project Path="JibitSharp.Tests/JibitSharp.Tests.csproj" />
+  <Project Path="JibitSharp.SpecNormalizer/JibitSharp.SpecNormalizer.csproj" />
 </Solution>
