@@ -46,13 +46,32 @@ Scale: 143 paths, 147 operations, 189 component schemas.
   `net8.0` and `net10.0` lib assets (plus `netstandard2.x`), so
   multi-targeting `net8.0;net9.0;net10.0` is viable (`net9.0` consumers
   resolve the `net8.0` assets, which is standard and fine).
-- The spec has 3 known defects that affect generation quality:
-  1. 5 operations reference `$ref: '#/components/responses/ValidationException'`,
+- The spec has 4 known defects that affect generation quality:
+  1. **(Most impactful)** 130 of 169 response definitions (77%) across
+     the whole document use a `*/*` content-type key instead of
+     `application/json`, even though 121 of those `$ref` a normal named
+     object schema and the other 9 are bare arrays — none are actually
+     binary. Kiota does not recognize `*/*` as JSON and silently
+     degrades every one of these to a raw `Task<Stream?>` return instead
+     of a typed model — this hits the vast majority of operations,
+     including every one of the 6 modules' token generate/refresh
+     endpoints. Verified fix: rewrite every response `content["*/*"]`
+     key to `content["application/json"]` wherever `application/json`
+     isn't already present. Confirmed via a real generation run that
+     this alone turns e.g. `cobankGenerateToken`'s `Task<Stream?>` into
+     `Task<TokenResponseDTO?>` and `cobankCreateSettlement`'s into
+     `Task<ApiAugmentedTransferResponseDTO?>`, with only 9 responses
+     legitimately remaining untyped afterward (genuinely-contentless
+     `200`s with no `content` block at all, e.g.
+     `PUT /directdebit/api/v1/mandate/revoke`, and one genuine
+     `text/markdown` response) — i.e. the patch is precise and doesn't
+     touch anything that wasn't actually meant to be JSON.
+  2. 5 operations reference `$ref: '#/components/responses/ValidationException'`,
      which does not exist (`components.responses` only defines
      `ErrorResponse`). Kiota silently skips generating typed error
      handling for these operations, leaving them without an error
      model mapping.
-  2. `POST /ide/v1/services/ocr/national-card`'s 200 response
+  3. `POST /ide/v1/services/ocr/national-card`'s 200 response
      `$ref`s `#/components/schemas/OcrNationalCardResponse`, which is not
      defined anywhere in `components.schemas`. Kiota falls back to an
      untyped response (`UntypedNode`) for this one operation. **Resolved
@@ -70,13 +89,20 @@ Scale: 143 paths, 147 operations, 189 component schemas.
      provisional best-guess, not a confirmed contract — the user will
      supply the real response shape later if it turns out to differ, at
      which point `additionalProperties` narrows to the confirmed fields.
-  3. `GET /ide/v1/services/social/credit/inquiry`'s 200 response is a
-     `oneOf` of `CreditScoreInquiryResponse` / `CreditScoringInquiryResponse`
-     with no `discriminator`, which Kiota warns will cause serialization
-     ambiguity.
-- ~31 of the generated request-builder files already have proper
-  Kiota error-mapping (via correctly-`$ref`'d responses), confirming the
-  error model works end-to-end once the 3 defects above are patched.
+  4. `GET /ide/v1/services/social/credit/inquiry`'s 200 response is a
+     `oneOf` of `CreditScoreInquiryResponse` (`{ state: string }`) and
+     `CreditScoringInquiryResponse` (`{ nationalCode: string, data:
+     CreditScoringData }`) with no `discriminator`, which Kiota warns
+     will cause serialization ambiguity. The two schemas share no common
+     field to discriminate on. **Resolved:** merge them into one new
+     schema, `CreditInquiryResponse`, with all three fields (`state`,
+     `nationalCode`, `data`) optional, and point the response's schema
+     at it directly instead of the `oneOf`.
+- ~31 of the generated request-builder files already have proper Kiota
+  error-mapping (via correctly-`$ref`'d responses) even before any
+  patching, confirming the error model works end-to-end once defects
+  #1 and #2 above are patched (which bring the rest of the operations
+  up to the same standard).
 
 ## Non-goals
 
@@ -106,44 +132,51 @@ JibitSharp.slnx
 openapi/
   document.json                    # vendored spec, source of truth (byte-identical to input)
   document.normalized.json         # generated: defect-patched copy fed to Kiota (gitignored)
-src/
-  JibitSharp/
-    JibitSharp.csproj              # multi-target net8.0;net9.0;net10.0
-    Generated/                     # Kiota output, committed to git, regenerated via script
-    Auth/
-      JibitCredentials.cs          # per-module apiKey/secretKey record
-      ITokenStore.cs
-      TokenStore.cs                # thread-safe cache + refresh-ahead-of-expiry per module
-      JibitAuthenticationProvider.cs  # IAuthenticationProvider: URL->module->token->header
-      TokenRefreshHandler.cs       # DelegatingHandler: catch 401, refresh once, retry once
-    JibitClient.cs                 # thin wrapper: owns RequestAdapter, exposes generated root client's module properties
-    JibitClientOptions.cs          # base URL override, per-module credentials, timeouts
-    DependencyInjection/
-      ServiceCollectionExtensions.cs  # AddJibitSharp(...)
-    Exceptions/
-      JibitApiException.cs         # wraps generated Error{code,message} + HTTP status + module
-tools/
-  JibitSharp.SpecNormalizer/       # small console tool implementing the 3 documented patches
+JibitSharp/
+  JibitSharp.csproj                # multi-target net8.0;net9.0;net10.0
+  GlobalUsings.cs                  # global using alias: JibitApiException = Generated.Models.Error
+  Generated/                       # Kiota output, committed to git, regenerated via script
+  Auth/
+    JibitCredentials.cs            # per-module apiKey/secretKey record
+    JibitTokenSet.cs               # {AccessToken, RefreshToken, ExpiresAt?}
+    ITokenStore.cs
+    TokenStore.cs                  # thread-safe cache + single-flight refresh, generic over generate/refresh delegates
+    ModuleAuthBinding.cs           # {PathPrefix, RequiresCredentials, TokenStore?, TokenEndpointSuffixes}
+    ModuleAuthBindingFactory.cs    # builds the 7 module bindings from JibitClientOptions
+    JibitAuthenticationProvider.cs # IAuthenticationProvider: URL prefix -> module -> token -> header
+    TokenRefreshHandler.cs         # DelegatingHandler: catch 401, force-refresh once, retry once
+  JibitClient.cs                   # composition root: owns HttpClientRequestAdapter, exposes generated root client's module properties
+  JibitClientOptions.cs            # base URL override, per-module credentials
+  DependencyInjection/
+    ServiceCollectionExtensions.cs # AddJibitSharp(...)
+JibitSharp.SpecNormalizer/
+  Program.cs                       # CLI: normalize <input> <output>
+  SpecPatcher.cs                   # pure JsonNode -> JsonNode transform (the 4 patches)
 scripts/
   generate.sh                      # runs SpecNormalizer, then pinned `kiota generate`
-tests/
-  JibitSharp.Tests/                # xunit; fakes HttpClient's handler; no live network calls
+JibitSharp.Tests/                  # xunit; fakes HttpClient's handler; no live network calls
 ```
 
 ### Codegen pipeline
 
 `scripts/generate.sh`:
-1. Runs `tools/JibitSharp.SpecNormalizer` against `openapi/document.json`,
-   applying exactly the 3 documented patches (repoint the 5 broken
-   `$ref`s to `ErrorResponse`; define `OcrNationalCardResponse` per the
-   provisional shape described above under "Key facts discovered during
-   spike", defect #2; add a `discriminator` — or if the two credit-score
-   schemas are structurally incompatible for discrimination, split the
-   `oneOf` into a single merged schema — whichever the two response
-   schemas' actual shapes support). Output: `openapi/document.normalized.json`.
+1. Runs `JibitSharp.SpecNormalizer` against `openapi/document.json`,
+   applying exactly the 4 documented patches, in order:
+   1. Rewrite every response `content["*/*"]` key to
+      `content["application/json"]` wherever `application/json` isn't
+      already present (defect #1 — the high-impact one).
+   2. Repoint the 5 broken `$ref: '#/components/responses/ValidationException'`
+      responses to `#/components/responses/ErrorResponse` (defect #2).
+   3. Add the `OcrNationalCardResponse` schema per the provisional shape
+      described above under "Key facts discovered during spike", defect
+      #3.
+   4. Replace the credit-inquiry `oneOf` with a `$ref` to a new merged
+      `CreditInquiryResponse` schema (defect #4).
+
+   Output: `openapi/document.normalized.json`.
 2. Invokes `kiota generate --openapi openapi/document.normalized.json
    --language csharp --class-name JibitApiClient --namespace-name
-   JibitSharp.Generated --output src/JibitSharp/Generated
+   JibitSharp.Generated --output JibitSharp/Generated
    --exclude-backward-compatible`, with the Kiota version pinned
    (`Microsoft.OpenApi.Kiota` version recorded in the script).
 
@@ -186,33 +219,58 @@ services.AddJibitSharp(options => {
 
 ### Auth design
 
-- `JibitCredentials(string ApiKey, string SecretKey)` per module the
-  caller configures.
-- `ITokenStore` / `TokenStore`: one instance per configured module.
-  Holds current `{accessToken, refreshToken, expiresAt}`; a
-  `SemaphoreSlim`-guarded `GetValidTokenAsync()` returns the cached
-  token if still valid (with a small refresh-ahead margin), otherwise
-  calls that module's `.../tokens/refresh` (or generates fresh via
-  `.../tokens/generate` if there's no refresh token yet), all
-  single-flighted so concurrent callers don't stampede the token
-  endpoint.
+Of the 8 doc *tags*, `mzahub-core` and `mzahub-client` both live under the
+same `/mzahub` URL prefix and (confirmed: `/mzahub/v1/merchant/contract-sign/*`
+operations require `Authorization` but have no auth endpoints of their
+own) share the one `/mzahub/v1/auth/login` credential — so there are 7
+URL-prefix-level auth domains, not 8: `alpha`, `cobank`, `directdebit`,
+`ide`, `mzahub`, `ppg`, `pulse`. `alpha` has no token endpoint and none
+of its 5 operations declare any auth requirement at all (confirmed: no
+`security`, no `Authorization` header param) — it is permanently
+exempt from the auth pipeline, not "a module the caller can configure".
+
+- `JibitCredentials(string ApiKey, string SecretKey)`: per-module
+  credentials the caller sets on `JibitClientOptions` for the 6
+  credentialed modules (all but `alpha`).
+- `ITokenStore` / `TokenStore`: **one reusable class**, not one per
+  module — it's generic over two injected delegates,
+  `Func<CancellationToken, Task<JibitTokenSet>> generate` and
+  `Func<JibitTokenSet, CancellationToken, Task<JibitTokenSet>> refresh`,
+  so the token-caching/refresh/single-flight logic is written and
+  tested once. `ModuleAuthBindingFactory` instantiates it 6 times (one
+  per credentialed module), each time closing over that module's
+  specific generated token generate/refresh calls and DTO field names.
+  `JibitTokenSet` is `{ AccessToken, RefreshToken, ExpiresAt? }` —
+  `ExpiresAt` is nullable because only `mzahub`'s `LoginResponseDTO`
+  returns an `expiresIn`; the other 5 modules' token responses
+  (`TokenResponseDTO`, `TokenResponse`, `TokenDto`,
+  `AuthenticationResponse` ×2) carry no expiry at all. `GetAccessTokenAsync`
+  (`SemaphoreSlim`-guarded, single-flighted) returns the cached token
+  unless `ExpiresAt` is set and within a refresh margin of now (proactive
+  refresh — only `mzahub` benefits from this); for the other 5 modules
+  it trusts the cached token until something actually rejects it, at
+  which point `TokenRefreshHandler` below drives a reactive refresh.
+  `ForceRefreshAsync(string failedAccessToken, ...)` takes the token
+  that just got a 401 and only performs a network refresh if the cache
+  still holds that same (now-known-bad) token — if another concurrent
+  caller already refreshed past it, it returns the newer cached token
+  instead of refreshing twice.
 - `JibitAuthenticationProvider : IAuthenticationProvider`: on
   `AuthenticateRequestAsync`, reads `request.UrlTemplate` (a string
-  already available on `RequestInformation`, no URI parsing needed),
-  matches it against the 8 known module path prefixes
-  (`/alpha/`, `/cobank/`, `/directdebit/`, `/ide/`, `/mzahub/`, `/ppg/`,
-  `/pulse/`), skips injection for that module's own token
-  generate/refresh endpoints (and any explicitly `security: []`
-  operations), otherwise calls that module's `TokenStore` and sets
-  `Authorization: Bearer <token>`.
+  already available on `RequestInformation`, no URI parsing needed) and
+  matches it against the 7 module path prefixes. For `alpha`, returns
+  immediately (no header). For the other 6, skips injection when the
+  template matches that module's own token generate/refresh path,
+  otherwise awaits that module's `TokenStore.GetAccessTokenAsync` and
+  sets `Authorization: Bearer <token>`. If a caller invokes an operation
+  under one of the 6 credentialed modules without having configured
+  credentials for it, it throws `InvalidOperationException` at request
+  time rather than silently sending an unauthenticated request.
 - `TokenRefreshHandler : DelegatingHandler`: wraps the send call; on a
-  401 response, force-refreshes the relevant module's token once and
-  retries the request once. Prevents infinite retry loops (max 1 retry
-  per logical request).
-- If a caller invokes an operation under a module they never configured
-  credentials for, `JibitAuthenticationProvider` throws a clear
-  `InvalidOperationException` at request time rather than silently
-  sending an unauthenticated request.
+  401 response with a `Bearer` auth header present, calls that module's
+  `TokenStore.ForceRefreshAsync` with the token that failed, clones the
+  original request with the refreshed token, and retries exactly once
+  (never recurses — a second 401 is returned to the caller as-is).
 
 ### HTTP pipeline / performance
 
@@ -234,22 +292,25 @@ services.AddJibitSharp(options => {
 
 ### Error handling
 
-- For the ~142 operations with correctly-resolvable error responses,
-  Kiota's generated error mapping already throws a typed exception
-  carrying the `Error { code, message }` model on non-2xx responses.
-- `JibitApiException` (hand-written, thin): wraps the underlying
-  generated exception's `Error` payload plus `HttpStatusCode` and the
-  originating module name, giving callers one consistent exception type
-  to catch (`catch (JibitApiException ex) { ex.Code; ex.Message; ex.Module; }`)
-  regardless of which of the 8 products raised it. Implemented via
-  Kiota's per-operation `errorMapping` hook (a small shared helper
-  invoked from generated call sites is not necessary — Kiota's
-  generated exception types can be caught and rethrown/wrapped once at
-  the `TokenRefreshHandler`/pipeline level, or documented as-is;
-  finalize exact mechanism during implementation).
+Confirmed directly from generated output: Kiota's C# generator makes the
+shared `Error` schema (`{ code, message }`) itself extend
+`Microsoft.Kiota.Abstractions.ApiException` (`public partial class Error
+: ApiException, IAdditionalDataHolder, IParsable`), which in turn extends
+`System.Exception` and adds `ResponseStatusCode` (`int`) and
+`ResponseHeaders`. Every operation with a correctly-resolvable error
+response (all 147, once defects #1/#2 are patched) shares this exact
+same generated `Error` type in its `errorMapping`, so there is already
+exactly **one** exception type thrown across the entire SDK — no
+hand-written wrapper class is needed. `JibitSharp/GlobalUsings.cs` adds
+`global using JibitApiException = JibitSharp.Generated.Models.Error;` so
+callers write `catch (JibitApiException ex) { ex.Code; ex.Message;
+ex.ResponseStatusCode; }` — a zero-cost alias, not a wrapper.
 - The `POST /ide/v1/services/ocr/national-card` endpoint (spec defect
-  #2) is documented as returning an untyped node; callers needing
-  structure must parse it manually until Jibit fixes the spec.
+  #3) is documented as returning the provisional `OcrNationalCardResponse`
+  shape (not untyped, since defect #1's fix also makes this operation's
+  response resolve as JSON); callers needing fields beyond the
+  provisional guess use its `AdditionalData` until Jibit confirms the
+  real shape.
 
 ### Testing strategy
 
@@ -274,16 +335,12 @@ services.AddJibitSharp(options => {
 - Single NuGet package `JibitSharp` targeting `net8.0;net9.0;net10.0`.
 - Version starts at `0.1.0` (pre-1.0, surface not yet exercised against
   a real Jibit sandbox).
-- `README.md` documents: install, per-module credential setup, the 3
+- `README.md` documents: install, per-module credential setup, the 4
   known spec defects and their workarounds, and the regeneration
   workflow for maintainers.
 
 ## Open questions to resolve during implementation
 
-- Exact mechanism for unifying Kiota's per-operation generated exception
-  types into the single `JibitApiException` (candidates: wrap at the
-  `IRequestAdapter`/handler level by catching `ApiException`-derived
-  types and rethrowing, vs. a documented "generated exceptions already
-  expose `.Error`, `JibitApiException` is just a marker/alias" — pick
-  whichever is cleaner once the generated exception base type is
-  inspected directly).
+None — the codegen approach, auth wiring, and error-handling mechanism
+were all validated directly against real generation output during
+design, so implementation can proceed without deferred decisions.
