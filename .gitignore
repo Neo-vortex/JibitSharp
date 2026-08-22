@@ -3,3 +3,4 @@ obj/
 .idea/
 openapi/document.normalized.json
 .worktrees/
+Playground/
