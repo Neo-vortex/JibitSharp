@@ -70,9 +70,17 @@ for the full detail):
   `AdditionalData` for anything else Jibit actually returns) since the
   real schema is missing from the spec.
 - `/mzahub/v1/merchant/contract-sign/*` operations require an
-  `X-REAL-IP` header per the spec, but Kiota does not generate a way to
-  set it — those specific operations cannot be called through this SDK
-  until that's addressed upstream or worked around in a future release.
+  `X-REAL-IP` header per the spec. Kiota does not generate a typed
+  convenience parameter for it, but you can set it via the generic
+  `requestConfiguration.Headers` mechanism:
+
+  ```csharp
+  await client.Mzahub.V1.Merchant.ContractSign.VoiceCaptcha.PostAsync(
+      body,
+      rc => rc.Headers.Add("X-REAL-IP", ip));
+  ```
+
+  Custom headers are automatically preserved across token-refresh retries.
 
 ## Regenerating the client
 
