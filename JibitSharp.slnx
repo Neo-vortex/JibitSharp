@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="JibitSharp/JibitSharp.csproj" />
+  <Project Path="JibitSharp.Tests/JibitSharp.Tests.csproj" />
 </Solution>
