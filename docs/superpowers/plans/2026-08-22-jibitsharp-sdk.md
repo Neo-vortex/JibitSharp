@@ -1901,9 +1901,8 @@ public static class ServiceCollectionExtensions
         var options = new JibitClientOptions();
         configureOptions(options);
 
-        var builder = services
-            .AddHttpClient(PrimaryHttpClientName)
-            .AddStandardResilienceHandler();
+        var builder = services.AddHttpClient(PrimaryHttpClientName);
+        builder.AddStandardResilienceHandler();
 
         services.AddSingleton(sp =>
         {
