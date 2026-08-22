@@ -13,6 +13,7 @@ public static class SpecPatcher
         RepointValidationExceptionRefs(root);
         AddOcrNationalCardResponseSchema(root);
         MergeCreditInquiryOneOf(root);
+        AddDefaultErrorResponses(root);
         return root;
     }
 
@@ -83,6 +84,25 @@ public static class SpecPatcher
         if (response is not null)
         {
             response["schema"] = new JsonObject { ["$ref"] = "#/components/schemas/CreditInquiryResponse" };
+        }
+    }
+
+    private static void AddDefaultErrorResponses(JsonObject root)
+    {
+        if (root["paths"] is not JsonObject paths) return;
+        foreach (var pathProperty in paths)
+        {
+            if (pathProperty.Value is not JsonObject pathItem) continue;
+            foreach (var method in HttpMethods)
+            {
+                if (pathItem[method] is not JsonObject operation) continue;
+                if (operation["responses"] is not JsonObject responses) continue;
+                var hasNonSuccessResponse = responses.Any(kvp => kvp.Key != "200" && kvp.Key != "201");
+                if (!hasNonSuccessResponse)
+                {
+                    responses["default"] = new JsonObject { ["$ref"] = "#/components/responses/ErrorResponse" };
+                }
+            }
         }
     }
 

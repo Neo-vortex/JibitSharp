@@ -39,6 +39,7 @@ namespace JibitSharp.Generated.Ppg.V3.Terminals.List
         /// <returns>A <see cref="global::JibitSharp.Generated.Models.CollectionResponseTerminalDto"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.CollectionResponseTerminalDto?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -49,7 +50,11 @@ namespace JibitSharp.Generated.Ppg.V3.Terminals.List
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.CollectionResponseTerminalDto>(requestInfo, global::JibitSharp.Generated.Models.CollectionResponseTerminalDto.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.CollectionResponseTerminalDto>(requestInfo, global::JibitSharp.Generated.Models.CollectionResponseTerminalDto.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Lists all active terminals of the client and it&apos;s subordinates. &lt;p&gt; **Possible Error Codes: ** &lt;p&gt; * `client.not_active`: When the client is inactive. * `ip.not_trusted`: When the client IP is not trusted.  * `security.auth_required`: The bearer JWT token is not in the request header as the `Authorization` parameter.  * `token.verification_failed`: The access token is invalid or expired.  * `web.invalid_or_missing_body`: When the request body is not a valid JSON.  * `server.error`: Internal server error. Please provide the value of the fingerprint to help us track the exact problem internally. &lt;p&gt; **Authorization**: Bearer JWT token in the header. 

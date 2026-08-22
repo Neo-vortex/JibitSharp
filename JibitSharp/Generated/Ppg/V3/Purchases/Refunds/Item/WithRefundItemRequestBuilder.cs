@@ -63,6 +63,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Refunds.Item
         /// <returns>A <see cref="global::JibitSharp.Generated.Models.RefundInquiryResult"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.RefundInquiryResult?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -73,7 +74,11 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Refunds.Item
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.RefundInquiryResult>(requestInfo, global::JibitSharp.Generated.Models.RefundInquiryResult.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.RefundInquiryResult>(requestInfo, global::JibitSharp.Generated.Models.RefundInquiryResult.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Inquiries a Refund. refundId is purchaseId. &lt;p&gt; **Possible Error Codes:** &lt;p&gt; * `transfer.not_found`: When the refundId is not found. * `ip.not_trusted`: When the client IP is not trusted.  * `security.auth_required`: The bearer JWT token is not present in request header as the `Authorization` parameter.  * `token.verification_failed`: The access token is invalid or expired.  * `web.invalid_or_missing_body`: When the request body is not a valid JSON.  * `server.error`: Internal server error. Please tell us the value of fingerprint to be able to track the exact problem internally. &lt;p&gt; **Authorization**: Bearer JWT token in header. 

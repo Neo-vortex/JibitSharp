@@ -39,6 +39,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Histories
         /// <returns>A <see cref="global::JibitSharp.Generated.Models.IdPaginatedDetailedPurchaseHistoryDto"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.IdPaginatedDetailedPurchaseHistoryDto?> GetAsync(Action<RequestConfiguration<global::JibitSharp.Generated.Ppg.V3.Purchases.Histories.HistoriesRequestBuilder.HistoriesRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -49,7 +50,11 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Histories
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.IdPaginatedDetailedPurchaseHistoryDto>(requestInfo, global::JibitSharp.Generated.Models.IdPaginatedDetailedPurchaseHistoryDto.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.IdPaginatedDetailedPurchaseHistoryDto>(requestInfo, global::JibitSharp.Generated.Models.IdPaginatedDetailedPurchaseHistoryDto.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Filters purchase log history based on the given criteria and page request. For quicker responses, choose smaller date ranges, such as one hour, and use `nextPageId` instead of `page` in your request. Ensure all criteria parameter values are URL-Encoded. &lt;p&gt; **Note:** Except for filtering by purchase identifier (`purchaseId`), other filtering options need to be manually enabled by an admin. &lt;p&gt; **Possible Error Codes:** &lt;p&gt; * `from_and_to.difference_must_be_less_than_3_hours`: The difference between `from` and `to` should be less than 3 hours. * `criteria.is_empty`: No filtering criteria specified. Please include at least one. * `states.can_not_have_null_value`: The `states` parameter cannot have a null value. * `too_many_requests`: Only one request at a time is allowed for filtering purchase histories. * `page_number.max_exceeded`: The page number exceeds its allowed value. * `page_size.max_exceeded`: The page size exceeds its allowed value. * `client.not_active`: The client is not active. * `ip.not_trusted`: The client&apos;s IP is not trusted. Xref:client_trusted_ips[Read More.] * `security.auth_required`: A Bearer JWT token as the `Authorization` parameter is missing in the request header. Xref:jwt_access_tokens[Read More.] * `token.verification_failed`: The access token is invalid or expired. Xref:jwt_access_tokens[Read More.] * `server.error`: Internal server error. Provide the fingerprint value to help trace the issue internally. &lt;p&gt; **Authorization**: Bearer JWT token in header. Xref:jwt_access_tokens[Read More.]

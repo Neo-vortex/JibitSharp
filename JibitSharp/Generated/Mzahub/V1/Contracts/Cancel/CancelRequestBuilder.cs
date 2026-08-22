@@ -39,6 +39,7 @@ namespace JibitSharp.Generated.Mzahub.V1.Contracts.Cancel
         /// <returns>A <see cref="global::JibitSharp.Generated.Models.LightContractResponseDTO"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.LightContractResponseDTO?> PostAsync(Action<RequestConfiguration<global::JibitSharp.Generated.Mzahub.V1.Contracts.Cancel.CancelRequestBuilder.CancelRequestBuilderPostQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -49,7 +50,11 @@ namespace JibitSharp.Generated.Mzahub.V1.Contracts.Cancel
         {
 #endif
             var requestInfo = ToPostRequestInformation(requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.LightContractResponseDTO>(requestInfo, global::JibitSharp.Generated.Models.LightContractResponseDTO.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.LightContractResponseDTO>(requestInfo, global::JibitSharp.Generated.Models.LightContractResponseDTO.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// CancelContract

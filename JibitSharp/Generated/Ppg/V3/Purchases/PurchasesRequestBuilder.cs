@@ -82,6 +82,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases
         /// <returns>A <see cref="global::JibitSharp.Generated.Models.PaginatedDetailedPurchaseDto"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.PaginatedDetailedPurchaseDto?> GetAsync(Action<RequestConfiguration<global::JibitSharp.Generated.Ppg.V3.Purchases.PurchasesRequestBuilder.PurchasesRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -92,7 +93,11 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.PaginatedDetailedPurchaseDto>(requestInfo, global::JibitSharp.Generated.Models.PaginatedDetailedPurchaseDto.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.PaginatedDetailedPurchaseDto>(requestInfo, global::JibitSharp.Generated.Models.PaginatedDetailedPurchaseDto.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Creates a purchase request. &lt;p&gt; After creating the purchase, the client must redirect its user to the provided URL (`pspSwitchingUrl`). &lt;p&gt; Once the purchase is initialized, the user will be redirected to a PSP payment gateway. See also  &lt;p&gt; Note 1: After the user completes the payment on the PSP page, the client should verify the purchase. &lt;p&gt; Note 2: If the purchase is not verified (completed) within 15 minutes of creation, it will expire. &lt;p&gt; **Possible Error Codes: ** &lt;p&gt; * `client.not_active`: When the client is inactive. * `amount.is_required`: When the amount is empty. * `amount.not_enough`: When the amount is invalid. The minimum amount is 5000 Rials. * `wage.is_invalid`: When the wage is invalid. Its minimum value is 0. * `fee_as_wage.wage_must_be_zero`: When the *Setting the Fee as Wage* feature is enabled for the client, and the `wage` parameter has non-zero value. * `amount_plus_wage.permitted_value_exceeded`: When amount plus wage exceeds the maximum permitted value for your client. The default max amount is 2_000_000_000 IRR. * `wage.must_be_less_than_fifteen_percent_of_purchase_amount`: when wage exceeds 15% of the purchase amount. * `currency.is_required`: When the currency is empty. * `callbackUrl.is_required`: When callbackUrl is empty. * `callbackUrl.is_invalid`: When callbackUrl is invalid. * `callbackUrl.max_length`: When callbackUrl exceeds its allowed length. Its maximum length is 1024 characters. * `callbackUrl.domain_not_in_whitelist`: Domain of callback URL is not in whitelist. * `clientReferenceNumber.is_required`: When clientReferenceNumber is empty. * `clientReferenceNumber.duplicated`: When clientReferenceNumber for the client is not unique. * `payerCardNumber.is_invalid`: When payerCardNumber is invalid. * `payerNationalCode.is_invalid`: When payerNationalCode is invalid. * `userIdentifier.max_length`: When userIdentifier exceeds its allowed length. Its maximum length is 50 characters. * `payerMobileNumber.is_invalid`: When payerMobileNumber is invalid. * `payerMobileNumber.in_blacklist`: When the payer mobile number is in the blacklist. * `payerMobileNumber.must_be_provided_to_check_with_card_number`: When the client has set `checkPayerMobileNumber` to true, but the payerMobileNumber is not provided. * `payerCardNumber_and_payerCardNumbers.just_one_of_them_is_permitted`: Just one of these parameters is permitted: `payerCardNumber`, `payerCardNumbers` * `description.max_length`: When the description exceeds its allowed length. Its maximum length is 256 characters. * `switching.terminalIds.is_required`: When no terminal IDs are provided for terminal switching. * `ip.not_trusted`: When the client IP is not trusted.  * `security.auth_required`: The bearer JWT token is not in the request header as the `Authorization` parameter.  * `token.verification_failed`: The access token is invalid or expired.  * `web.invalid_or_missing_body`: When the request body is not a valid JSON.  * `server.error`: Internal server error. Please provide the value of the fingerprint to help us track the exact problem internally. &lt;p&gt; **Authorization**: Bearer JWT token in the header. 
@@ -101,6 +106,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases
         /// <param name="body">Encapsulates the information required to create a purchase.</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.CreatePurchaseResult?> PostAsync(global::JibitSharp.Generated.Models.CreatePurchaseRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -112,7 +118,11 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.CreatePurchaseResult>(requestInfo, global::JibitSharp.Generated.Models.CreatePurchaseResult.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.CreatePurchaseResult>(requestInfo, global::JibitSharp.Generated.Models.CreatePurchaseResult.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Filters the purchases with provided criteria and page request. All criteria parameter values should be URL-Encoded. **Possible Error Codes:** &lt;p&gt; * `too_many_requests`: Only one request is allowed at a time to filter purchases. * `page_number.max_exceeded`: The page number is exceeded its allowed value. * `page_size.max_exceeded`: The page size is exceeded its allowed size. * `client.not_active`: When the client is not active. * `ip.not_trusted`: When the client IP is not trusted.  * `security.auth_required`: The bearer JWT token is not present in request header as the `Authorization` parameter.  * `token.verification_failed`: The access token is invalid or expired.  * `server.error`: Internal server error. Please tell us the value of fingerprint to be able to track the exact problem internally. &lt;p&gt; **Authorization**: Bearer JWT token in header. 

@@ -39,6 +39,7 @@ namespace JibitSharp.Generated.Ppg.V3.Settlements
         /// <returns>A <see cref="global::JibitSharp.Generated.Models.PaginatedDetailedSettlementDto"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.PaginatedDetailedSettlementDto?> GetAsync(Action<RequestConfiguration<global::JibitSharp.Generated.Ppg.V3.Settlements.SettlementsRequestBuilder.SettlementsRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -49,7 +50,11 @@ namespace JibitSharp.Generated.Ppg.V3.Settlements
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.PaginatedDetailedSettlementDto>(requestInfo, global::JibitSharp.Generated.Models.PaginatedDetailedSettlementDto.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.PaginatedDetailedSettlementDto>(requestInfo, global::JibitSharp.Generated.Models.PaginatedDetailedSettlementDto.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Filters the settlements with provided criteria and page request. All criteria parameter values should be URL-Encoded. **Possible Error Codes:** &lt;p&gt; * `page_number.max_exceeded`: The page number is exceeded its allowed value. * `page_size.max_exceeded`: The page size is exceeded its allowed size. * `client.not_active`: When the client is not active. * `ip.not_trusted`: When the client IP is not trusted.  * `security.auth_required`: The bearer JWT token is not present in request header as the `Authorization` parameter.  * `token.verification_failed`: The access token is invalid or expired.  * `server.error`: Internal server error. Please tell us the value of fingerprint to be able to track the exact problem internally. &lt;p&gt; **Authorization**: Bearer JWT token in header. 

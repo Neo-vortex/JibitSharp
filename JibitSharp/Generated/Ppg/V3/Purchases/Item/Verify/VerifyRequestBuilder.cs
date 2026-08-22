@@ -39,6 +39,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Item.Verify
         /// <returns>A <see cref="global::JibitSharp.Generated.Models.VerifyPurchaseResult"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.VerifyPurchaseResult?> PostAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -49,7 +50,11 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Item.Verify
         {
 #endif
             var requestInfo = ToPostRequestInformation(requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.VerifyPurchaseResult>(requestInfo, global::JibitSharp.Generated.Models.VerifyPurchaseResult.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.VerifyPurchaseResult>(requestInfo, global::JibitSharp.Generated.Models.VerifyPurchaseResult.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Verifies a purchase by the client. The client should call this API after we redirect the user to the client&apos;s callback URL. &lt;p&gt; Only purchases with the state `READY_TO_VERIFY` can be verified. &lt;p&gt; If the client does not call this API, the PSP will automatically reverse the payment after a certain period of time, and the purchase state will be set to `EXPIRED`. &lt;p&gt; Note 1: This API does not have a request body and can be called using both `GET` and `POST` methods. &lt;p&gt; Note 2: For using Auto-verify feature consult our admins. Note that using this feature does not guaranty that purchase will be verified 100%, but it can decrease the number of `EXPIRED` purchases due to not verified by client significantly. So a client still must call the verification API with this feature enabled, but in most cases the API will return `payment.already_verified` error. &lt;p&gt; **Possible Error Codes:** &lt;p&gt; * `ip.not_trusted`: When the client IP is not trusted.  * `client.not_active`: When the client is inactive. * `purchase.not_found`: When the purchase does not found. * `payment.already_verified`: When the purchase is already verified. * `purchase.invalid_state`: When the purchase&apos;s state is invalid. * `purchase.already_reversed`: When the purchase is already reversed. * `security.auth_required`: The bearer JWT token is not in the request header as the `Authorization` parameter.  * `token.verification_failed`: When the access token is invalid or expired.  * `server.error`: Internal server error. Please provide the value of the fingerprint to help us track the exact problem internally. &lt;p&gt; **Authorization**: Bearer JWT token in the header. 

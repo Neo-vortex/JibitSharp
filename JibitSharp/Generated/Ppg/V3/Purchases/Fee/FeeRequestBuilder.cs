@@ -40,6 +40,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Fee
         /// <param name="body">Encapsulates the information required to quote the transaction fee for a purchase.</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.PurchaseFeeQuote?> PostAsync(global::JibitSharp.Generated.Models.PurchaseFeeQuoteRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -51,7 +52,11 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Fee
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.PurchaseFeeQuote>(requestInfo, global::JibitSharp.Generated.Models.PurchaseFeeQuote.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.PurchaseFeeQuote>(requestInfo, global::JibitSharp.Generated.Models.PurchaseFeeQuote.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Quotes the purchase fee (Jibit + Shaparak) for a purchase amount and wage, without creating the purchase. The client can display this fee to the user as a service cost before redirecting them to the PSP. &lt;p&gt; The client code is taken from the authenticated client. &lt;p&gt; **Possible Error Codes:** &lt;p&gt; * `amount.is_required`: When the amount is empty. * `amount.not_enough`: When the amount is invalid. The minimum amount is 5000 Rials. * `wage.is_invalid`: When the wage is invalid. Its minimum value is 0. * `client.should_have_exactly_one_fee_rule_for_fee_quote`: When the client has a stepped fee rule which can not be quoted without a purchase. * `security.auth_required`: The bearer JWT token is not in the request header as the `Authorization` parameter. * `token.verification_failed`: The access token is invalid or expired. * `server.error`: Internal server error. &lt;p&gt; **Authorization**: Bearer JWT token in the header.

@@ -178,5 +178,65 @@ public class SpecPatcherTests
         Assert.Equal(
             "#/components/schemas/CreditInquiryResponse",
             normalized["paths"]!["/ide/v1/services/social/credit/inquiry"]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>());
+
+        var opsWithNoErrorResponse = 0;
+        foreach (var pathProperty in normalized["paths"]!.AsObject())
+        {
+            foreach (var method in new[] { "get", "post", "put", "delete", "patch" })
+            {
+                if (pathProperty.Value![method] is not JsonObject operation) continue;
+                var responses = operation["responses"]!.AsObject();
+                var hasNonSuccess = responses.Any(kvp => kvp.Key != "200" && kvp.Key != "201");
+                if (!hasNonSuccess) opsWithNoErrorResponse++;
+            }
+        }
+        Assert.Equal(0, opsWithNoErrorResponse);
+    }
+
+    [Fact]
+    public void AddsDefaultErrorResponseWhenOperationHasNoNonSuccessResponse()
+    {
+        var document = JsonNode.Parse("""
+        {
+          "paths": {
+            "/x": {
+              "post": {
+                "responses": {
+                  "200": { "description": "OK" }
+                }
+              }
+            }
+          }
+        }
+        """)!;
+
+        var normalized = SpecPatcher.Normalize(document);
+
+        Assert.Equal(
+            "#/components/responses/ErrorResponse",
+            normalized["paths"]!["/x"]!["post"]!["responses"]!["default"]!["$ref"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void DoesNotAddDefaultErrorResponseWhenOneAlreadyExists()
+    {
+        var document = JsonNode.Parse("""
+        {
+          "paths": {
+            "/x": {
+              "post": {
+                "responses": {
+                  "200": { "description": "OK" },
+                  "404": { "description": "Not found" }
+                }
+              }
+            }
+          }
+        }
+        """)!;
+
+        var normalized = SpecPatcher.Normalize(document);
+
+        Assert.False(normalized["paths"]!["/x"]!["post"]!["responses"]!.AsObject().ContainsKey("default"));
     }
 }

@@ -46,6 +46,7 @@ namespace JibitSharp.Generated.Ppg.V3.Tokens
         /// <param name="body">The dto encapsulating the information to generate a pair of access/refresh tokens.</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.TokenDto?> PostAsync(global::JibitSharp.Generated.Models.GenerateTokenRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -57,7 +58,11 @@ namespace JibitSharp.Generated.Ppg.V3.Tokens
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.TokenDto>(requestInfo, global::JibitSharp.Generated.Models.TokenDto.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.TokenDto>(requestInfo, global::JibitSharp.Generated.Models.TokenDto.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Generates a pair of access/refresh tokens by using API/secret keys. &lt;p&gt; **Possible Error Codes:** &lt;p&gt; * `security.bad_credentials`: When provided api/secret keys are not valid. * `client.not_active`: When the client is not active. * `apiKey.is_required`: When api key is not provided. * `secretKey.is_required`: When secret Key is not provided. * `web.invalid_or_missing_body`: When the request body is not a valid JSON.  * `server.error`: Internal server error. Please tell us the value of fingerprint to be able to track the exact problem internally. &lt;p&gt; `Authorization` header parameter is NOT required.

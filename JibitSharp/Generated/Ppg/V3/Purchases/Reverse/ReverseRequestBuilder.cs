@@ -40,6 +40,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Reverse
         /// <param name="body">Encapsulated the information required to reverse a purchase.</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.ReversePurchaseResult?> PostAsync(global::JibitSharp.Generated.Models.ReversePurchaseRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -51,7 +52,11 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Reverse
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.ReversePurchaseResult>(requestInfo, global::JibitSharp.Generated.Models.ReversePurchaseResult.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.ReversePurchaseResult>(requestInfo, global::JibitSharp.Generated.Models.ReversePurchaseResult.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Reverse a purchase. &lt;br&gt; &lt;b&gt; **This feature is not enabled by default and should be enabled by admin manually.** &lt;/b&gt; &lt;p&gt; **Possible Error Codes:** &lt;p&gt; * `reverse.is_not_enabled`: When this feature is not enabled for the client. * `purchase.not_found`: When the purchase is not found. * `reverse.not_supported`: When the refund is not supported for this type of purchase. * `purchase.invalid_state`: When the purchase is not in valid (FINISHED) state. * `clientReferenceNumber_or_purchaseId.are_required`: When clientReferenceNumber and purchaseId are not provided. * `purchase.not_reversible`: When the purchase is not reversible because of internal verification procedures. * `purchase.refunded`: When the refund API has called for this purchase; so you can&apos;t reverse it. * `purchase.already_reversed`: When the purchase is already reversed. * `ip.not_trusted`: When the client IP is not trusted.  * `security.auth_required`: The bearer JWT token is not present in request header as the `Authorization` parameter.  * `token.verification_failed`: The access token is invalid or expired.  * `web.invalid_or_missing_body`: When the request body is not a valid JSON.  * `server.error`: Internal server error. Please tell us the value of fingerprint to be able to track the exact problem internally. &lt;p&gt; **Authorization**: Bearer JWT token in header. 

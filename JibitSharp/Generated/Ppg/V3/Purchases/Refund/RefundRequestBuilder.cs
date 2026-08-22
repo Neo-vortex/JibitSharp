@@ -40,6 +40,7 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Refund
         /// <param name="body">Encapsulates the information required to refund a purchase.</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::JibitSharp.Generated.Models.Error">When receiving a 4XX or 5XX status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::JibitSharp.Generated.Models.RefundPurchaseResult?> PostAsync(global::JibitSharp.Generated.Models.RefundPurchaseRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -51,7 +52,11 @@ namespace JibitSharp.Generated.Ppg.V3.Purchases.Refund
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
             var requestInfo = ToPostRequestInformation(body, requestConfiguration);
-            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.RefundPurchaseResult>(requestInfo, global::JibitSharp.Generated.Models.RefundPurchaseResult.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "XXX", global::JibitSharp.Generated.Models.Error.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::JibitSharp.Generated.Models.RefundPurchaseResult>(requestInfo, global::JibitSharp.Generated.Models.RefundPurchaseResult.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Refunds a purchase. &lt;p&gt; **Possible Error Codes:** &lt;p&gt; * `clientReferenceNumber_or_purchaseId.are_required`: When clientReferenceNumber and purchaseId are not provided. * `purchase.not_found`: When the purchase is not found. * `purchase.invalid_state`: When the purchase is not in valid (SUCCESS) state. * `refund.not_supported`: When the refund is not supported for this type of purchase or refund is not active for the client. * `batchID.invalid_length` * `submissionMode.not_valid` * `transfers.invalid_length` * `transfers.0.transferID.invalid_length` * `transfers.0.destination.not_valid` * `transfers.0.source_bank.not_supported` * `transfers.0.destinationFirstName.invalid_length` * `transfers.0.destinationLastName.invalid_length` * `transfers.0.amount.not_enough_for_ach` * `transfers.0.amount.exceeded_maximum_for_ach` * `transfers.0.amount.not_enough_for_normal` * `transfers.0.amount.exceeded_maximum_for_normal` * `transfers.0.currency.not_valid` * `transfers.0.description.invalid_length` * `transfers.0.metadata.invalid_length` * `transfers.0.notifyURL.invalid_length` * `transfers.0.notifyURL.not_valid` * `transfers.0.paymentID.invalid_length` * `transfers.0.paymentID.not_valid` * `payment_id.not_enabled` * `balances.not_enough` * `daily_limitation.reached` * `transfer.already_exists` * `ip.not_trusted`: When the client IP is not trusted.  * `security.auth_required`: The bearer JWT token is not present in request header as the `Authorization` parameter.  * `token.verification_failed`: The access token is invalid or expired.  * `web.invalid_or_missing_body`: When the request body is not a valid JSON.  * `server.error`: Internal server error. Please tell us the value of fingerprint to be able to track the exact problem internally. &lt;p&gt; **Authorization**: Bearer JWT token in header. 
