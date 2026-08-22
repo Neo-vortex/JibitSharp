@@ -55,7 +55,21 @@ Scale: 143 paths, 147 operations, 189 component schemas.
   2. `POST /ide/v1/services/ocr/national-card`'s 200 response
      `$ref`s `#/components/schemas/OcrNationalCardResponse`, which is not
      defined anywhere in `components.schemas`. Kiota falls back to an
-     untyped response (`UntypedNode`) for this one operation.
+     untyped response (`UntypedNode`) for this one operation. **Resolved
+     for now:** define `OcrNationalCardResponse` in the normalized spec
+     by pattern-matching its closest sibling, `ideOcrCheque`
+     (`POST /ide/v1/services/ocr/cheque`), which returns an inline
+     `{ chequeNumber: string, confidence: number }`. The national-card
+     request accepts a `requiredFields` form field whose example value
+     (`"firstName,lastName,nationalCode"`) is the only hint at real
+     field names, so `OcrNationalCardResponse` is modeled as
+     `firstName`, `lastName`, `nationalCode` (all nullable strings) plus
+     `confidence` (nullable number, matching the cheque sibling), **with
+     `additionalProperties: true`** so any other field Jibit actually
+     returns still deserializes instead of being dropped. This is a
+     provisional best-guess, not a confirmed contract — the user will
+     supply the real response shape later if it turns out to differ, at
+     which point `additionalProperties` narrows to the confirmed fields.
   3. `GET /ide/v1/services/social/credit/inquiry`'s 200 response is a
      `oneOf` of `CreditScoreInquiryResponse` / `CreditScoringInquiryResponse`
      with no `discriminator`, which Kiota warns will cause serialization
@@ -121,10 +135,9 @@ tests/
 `scripts/generate.sh`:
 1. Runs `tools/JibitSharp.SpecNormalizer` against `openapi/document.json`,
    applying exactly the 3 documented patches (repoint the 5 broken
-   `$ref`s to `ErrorResponse`; add a minimal `OcrNationalCardResponse`
-   schema matching the endpoint's actual documented shape, or drop the
-   `$ref` in favor of an inline schema if the true shape is unknown at
-   generation time; add a `discriminator` — or if the two credit-score
+   `$ref`s to `ErrorResponse`; define `OcrNationalCardResponse` per the
+   provisional shape described above under "Key facts discovered during
+   spike", defect #2; add a `discriminator` — or if the two credit-score
    schemas are structurally incompatible for discrimination, split the
    `oneOf` into a single merged schema — whichever the two response
    schemas' actual shapes support). Output: `openapi/document.normalized.json`.
@@ -274,8 +287,3 @@ services.AddJibitSharp(options => {
   expose `.Error`, `JibitApiException` is just a marker/alias" — pick
   whichever is cleaner once the generated exception base type is
   inspected directly).
-- Precise fix for spec defect #2 (`OcrNationalCardResponse`): whether
-  Jibit's actual response shape can be inferred (e.g. from other OCR
-  endpoints' response shapes in the same doc) well enough to define a
-  real schema, or whether it should stay untyped with a documented
-  workaround.
